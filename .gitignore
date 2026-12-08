@@ -2,6 +2,9 @@ venv/
 __pycache__/
 *.pdf
 source_pdfs/
-*.jsonlraw_corpus.txt
+*.jsonl
+raw_corpus.txt
 qwen-tutor-lora/
 qwen-tutor-merged/
+qwen4-tutor-lora/
+qwen4-tutor-merged/

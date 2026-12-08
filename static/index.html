@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ESP | Qwen4-35B-A3B AI Engineering Tutor</title>
+
+    <!-- Fonts: Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet"
+    />
+
+    <!-- Highlight.js (Dark Code Syntax Theme) -->
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/highlight.js@11.11.1/styles/github-dark.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.11.1/lib/common.min.js"></script>
+
+    <!-- Marked.js for Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- MathJax v3 for LaTeX Equations -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['\\(', '\\)'], ['$', '$']],
+                displayMath: [['\\[', '\\]'], ['$$', '$$']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            },
+            startup: {
+                typeset: false
+            }
+        };
+    </script>
+    <script
+        id="MathJax-script"
+        async
+        src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    ></script>
+
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand-header">
+                <div class="logo-stage">
+                    <img src="/assets/logo.png" alt="ESP Logo" />
+                </div>
+                <div class="brand-subtitle">
+                    <span class="chip-pill">LOCAL WORKSTATION</span>
+                    <span class="chip-arch">Hybrid MoE</span>
+                </div>
+            </div>
+
+            <div class="sidebar-scroll">
+                <!-- Tutor Persona Presets -->
+                <section class="control-group">
+                    <div class="control-label-row">
+                        <label for="persona-select">Tutor Specialization</label>
+                    </div>
+                    <select id="persona-select" class="input-control">
+                        <option value="general">Computer Engineering (General)</option>
+                        <option value="arch">Computer Architecture &amp; Pipelining</option>
+                        <option value="dsa">Algorithms &amp; Data Structures</option>
+                        <option value="digital">Digital Logic &amp; VLSI</option>
+                        <option value="os">Operating Systems &amp; Concurrency</option>
+                    </select>
+                </section>
+
+                <!-- System Prompt -->
+                <section class="control-group">
+                    <div class="control-label-row">
+                        <label for="sys-msg">System Instruction</label>
+                    </div>
+                    <textarea id="sys-msg" class="input-control" rows="4">You are an expert Computer Engineering AI Tutor. Explain concepts clearly with step-by-step derivations, clean code examples, and LaTeX equations.</textarea>
+                </section>
+
+                <!-- Qwen4 Reasoning Effort -->
+                <section class="control-group">
+                    <div class="control-label-row">
+                        <label>Thinking Effort</label>
+                        <span class="value-badge" id="effort-badge">Low</span>
+                    </div>
+                    <div class="segmented-control" id="reasoning-control" role="group" aria-label="Reasoning effort">
+                        <button type="button" class="seg-btn" data-effort="off">Off</button>
+                        <button type="button" class="seg-btn active" data-effort="low">Low</button>
+                        <button type="button" class="seg-btn" data-effort="medium">Med</button>
+                        <button type="button" class="seg-btn" data-effort="high">High</button>
+                    </div>
+                </section>
+
+                <!-- Max Tokens -->
+                <section class="control-group">
+                    <div class="control-label-row">
+                        <label for="max-tokens">Max Output Tokens</label>
+                        <span class="value-badge" id="max-tokens-val">2048</span>
+                    </div>
+                    <input
+                        type="range"
+                        id="max-tokens"
+                        class="slider-control"
+                        min="256"
+                        max="8192"
+                        step="256"
+                        value="2048"
+                    />
+                </section>
+
+                <!-- Temperature -->
+                <section class="control-group">
+                    <div class="control-label-row">
+                        <label for="temperature">Temperature</label>
+                        <span class="value-badge" id="temp-val">0.60</span>
+                    </div>
+                    <input
+                        type="range"
+                        id="temperature"
+                        class="slider-control"
+                        min="0"
+                        max="1.2"
+                        step="0.05"
+                        value="0.60"
+                    />
+                </section>
+
+                <!-- Session Actions -->
+                <section class="sidebar-actions">
+                    <button type="button" class="btn-secondary" id="curl-modal-btn">
+                        <span>{ }</span> REST API &amp; cURL
+                    </button>
+                    <button type="button" class="btn-secondary" id="export-btn">
+                        <span>↓</span> Export Notes (.md)
+                    </button>
+                    <button type="button" class="btn-danger" id="reset-btn">
+                        Clear Conversation
+                    </button>
+                </section>
+            </div>
+
+            <div class="sidebar-footer">
+                <a href="/docs" target="_blank" rel="noopener noreferrer" class="footer-link">
+                    FastAPI Swagger Docs ↗
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="workspace">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="icon-btn mobile-menu-btn" id="menu-toggle" aria-label="Toggle sidebar">
+                        ☰
+                    </button>
+                    <div class="title-stack">
+                        <h1>AI Engineering Tutor</h1>
+                        <p class="subtitle">Local Hybrid-Offload Inference • RTX 5070 Ti + 32GB RAM</p>
+                    </div>
+                </div>
+
+                <div class="telemetry-strip">
+                    <!-- VRAM Meter -->
+                    <div class="telemetry-card" title="GPU VRAM Usage">
+                        <div class="telemetry-row">
+                            <span class="t-label">VRAM</span>
+                            <span class="t-value" id="vram-label">-- / -- GB</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="vram-fill"></div>
+                        </div>
+                    </div>
+
+                    <!-- System RAM Meter -->
+                    <div class="telemetry-card" title="System RAM (PLE &amp; Expert Offload)">
+                        <div class="telemetry-row">
+                            <span class="t-label">RAM</span>
+                            <span class="t-value" id="ram-label">-- / -- GB</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill ram" id="ram-fill"></div>
+                        </div>
+                    </div>
+
+                    <!-- Speed Pill -->
+                    <div class="stat-pill" id="tps-pill" title="Generation throughput">
+                        <span class="t-label">SPEED</span>
+                        <span class="t-value" id="tps-val">-- tok/s</span>
+                    </div>
+
+                    <!-- Model Status Pill -->
+                    <div class="model-pill" id="model-pill">
+                        <span class="status-dot" id="status-dot"></span>
+                        <span id="model-name">Qwen4-35B-A3B</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Offline Engine Banner (only visible if llama-server is not running) -->
+            <div class="engine-banner hidden" id="engine-banner">
+                <div class="banner-text">
+                    <strong>Local Qwen4-35B-A3B engine not detected on port 8080.</strong>
+                    <span>Run <code>.\start_llama_server.ps1</code> in PowerShell to start hybrid GPU/RAM inference.</span>
+                </div>
+                <button type="button" class="banner-dismiss" id="recheck-btn">Recheck</button>
+            </div>
+
+            <!-- Chat Feed -->
+            <section class="chat-feed" id="chat-box">
+                <div class="welcome-hero" id="welcome-hero">
+                    <div class="hero-badge">QWEN4-35B-A3B • 3.8B ACTIVE MOE • 1M CONTEXT</div>
+                    <h2>What are we studying today?</h2>
+                    <p>
+                        Ask about digital logic, computer architecture, algorithms, C++ memory models,
+                        or paste equations and code for step-by-step derivations.
+                    </p>
+                    <div class="starter-grid">
+                        <button type="button" class="starter-card" data-prompt="Explain how a Carry-Lookahead Adder (CLA) reduces propagation delay compared to a Ripple Carry Adder, including the Generate (G_i) and Propagate (P_i) equations.">
+                            <span class="starter-tag">Digital Logic</span>
+                            <span class="starter-title">Carry-Lookahead vs Ripple Carry</span>
+                            <span class="starter-desc">Derive $G_i$, $P_i$, and gate-delay complexity.</span>
+                        </button>
+                        <button type="button" class="starter-card" data-prompt="Compare average and worst-case time complexity for Binary Search Tree vs Red-Black Tree insertion, with C++ node rotation intuition.">
+                            <span class="starter-tag">Data Structures</span>
+                            <span class="starter-title">BST vs Red-Black Tree Balancing</span>
+                            <span class="starter-desc">Asymptotic bounds and rotation invariants.</span>
+                        </button>
+                        <button type="button" class="starter-card" data-prompt="Trace the 5-stage RISC-V pipeline (IF, ID, EX, MEM, WB) and explain how data forwarding resolves RAW hazards without stalling.">
+                            <span class="starter-tag">Architecture</span>
+                            <span class="starter-title">RISC-V Pipeline &amp; Forwarding</span>
+                            <span class="starter-desc">Hazard detection and ALU-to-ALU bypass paths.</span>
+                        </button>
+                        <button type="button" class="starter-card" data-prompt="Explain the MESI cache coherence protocol state transitions during a multicore read-miss and write-invalidate.">
+                            <span class="starter-tag">Multicore</span>
+                            <span class="starter-title">MESI Cache Coherence Protocol</span>
+                            <span class="starter-desc">Modified, Exclusive, Shared, Invalid state flow.</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Composer -->
+            <footer class="composer-wrap">
+                <div class="composer-box">
+                    <textarea
+                        id="prompt"
+                        rows="1"
+                        placeholder="Ask a Computer Engineering question... (Enter to send, Shift+Enter for newline)"
+                    ></textarea>
+                    <div class="composer-actions">
+                        <button type="button" class="btn-stop hidden" id="stop-btn">Stop</button>
+                        <button type="button" class="btn-send" id="send-btn">
+                            <span>Send</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="composer-hint">
+                    <span>Markdown + LaTeX + Syntax Highlighting enabled</span>
+                    <span id="gpu-meta-hint"></span>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- REST API / cURL Modal -->
+    <div class="modal-backdrop hidden" id="curl-modal" role="dialog" aria-modal="true" aria-labelledby="curl-modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="curl-modal-title">REST API &amp; Dynamic cURL Request</h3>
+                <button type="button" class="icon-btn" id="close-curl-modal" aria-label="Close modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-desc">
+                    Send requests directly to the FastAPI backend using the active system prompt, reasoning effort, and conversation history:
+                </p>
+                <div class="code-frame">
+                    <div class="code-frame-bar">
+                        <span>bash • POST /chat</span>
+                        <button type="button" class="copy-chip" id="copy-curl-btn">Copy cURL</button>
+                    </div>
+                    <pre><code id="curl-box"></code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
